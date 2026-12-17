@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control Casa de Cambio v3.0 — Validación PM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              950: '#060c18',
+              900: '#0b1426',
+              800: '#111e38',
+              700: '#1a2c4f',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #060c18;
+      color: #f1f5f9;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b1426; }
+    ::-webkit-scrollbar-thumb { background: #1a2c4f; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #274070; }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(59, 130, 246, 0.12));
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #34d399;
+    }
+    .input-dark {
+      background-color: #0b1426;
+      border: 1px solid #1e325c;
+      color: #f8fafc;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-dark:focus {
+      outline: none;
+      border-color: #10b981;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+    }
+    .input-dark:disabled {
+      background-color: #09101f;
+      border-color: #16233d;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-navy-800 border border-navy-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 id="confirm-title" class="text-lg font-bold text-white mb-2">Confirmar acción</h3>
+      <p id="confirm-message" class="text-slate-300 text-sm mb-6">¿Estás seguro de continuar?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-navy-900 text-slate-300 hover:bg-navy-700 border border-navy-700 transition">Cancelar</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-500 transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-navy-900/90 backdrop-blur-md border-b border-navy-700/70 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-emerald-900/40 shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-white leading-tight">Control Casa de Cambio <span class="text-emerald-400">v3.0</span></h1>
+            <p class="text-xs text-slate-400">Opción 2 • Validación Pago Móvil • COP / VES / USD / USDT</p>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex flex-wrap gap-1.5 sm:gap-2">
+          <button data-tab="dashboard" class="tab-btn active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:bg-navy-800 transition">
+            📊 Panel Diario
+          </button>
+          <button data-tab="operaciones" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:bg-navy-800 transition">
+            💱 Operaciones
+          </button>
+          <button data-tab="saldos" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:bg-navy-800 transition">
+            🏦 Saldos
+          </button>
+          <button data-tab="config" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:bg-navy-800 transition">
+            ⚙️ Configuración
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== TAB 1: PANEL DIARIO ==================== -->
+    <section id="tab-dashboard" class="tab-panel space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-navy-900 border border-navy-700/70 rounded-2xl p-4 sm:p-5">
+        <div>
+          <h2 class="text-lg font-bold text-white">Resumen Diario de Operaciones</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Visualiza entradas, salidas y comisiones de Pago Móvil para una fecha específica.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="dash-date" class="text-xs font-medium text-slate-400 whitespace-nowrap">Fecha:</label>
+          <input type="date" id="dash-date" class="input-dark rounded-xl px-3 py-2 text-sm font-medium">
+          <button id="dash-today-btn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-navy-800 hover:bg-navy-700 text-emerald-400 border border-navy-700 transition">Hoy</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="dash-kpis">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Daily Transactions Table -->
+      <div class="bg-navy-900 border border-navy-700/70 rounded-2xl overflow-hidden shadow-xl">
+        <div class="p-4 sm:p-5 border-b border-navy-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 class="font-bold text-white text-base">Transacciones del día <span id="dash-date-label" class="text-emerald-400"></span></h3>
+          <button onclick="switchTab('operaciones')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition w-fit">
+            + Nueva Operación
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-navy-800/80 text-slate-400 text-xs uppercase tracking-wider">
+                <th class="py-3 px-4">Hora</th>
+                <th class="py-3 px-4">Cliente / Ref.</th>
+                <th class="py-3 px-4">Tipo</th>
+                <th class="py-3 px-4 text-emerald-400">Entrada</th>
+                <th class="py-3 px-4 text-center">Tasa</th>
+                <th class="py-3 px-4 text-rose-400">Salida</th>
+                <th class="py-3 px-4 text-amber-400">Comisión PM</th>
+              </tr>
+            </thead>
+            <tbody id="dash-table-body" class="divide-y divide-navy-700/50">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: OPERACIONES ==================== -->
+    <section id="tab-operaciones" class="tab-panel hidden space-y-6">
+      <!-- Form Card -->
+      <div class="bg-navy-900 border border-navy-700/70 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-5 pb-3 border-b border-navy-700/70">
+          <div>
+            <h2 id="op-form-title" class="text-lg font-bold text-white">Registrar Nueva Operación</h2>
+            <p class="text-xs text-slate-400 mt-0.5">El monto de salida se calcula automáticamente según la regla de conversión COP / VES / USD-USDT.</p>
+          </div>
+          <button type="button" id="op-cancel-edit" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition">
+            Cancelar edición
+          </button>
+        </div>
+
+        <form id="op-form" class="space-y-5">
+          <input type="hidden" id="op-edit-id" value="">
+
+          <!-- Row 1: Metadata -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">Fecha *</label>
+              <input type="date" id="op-fecha" required class="input-dark w-full rounded-xl px-3 py-2.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">Hora *</label>
+              <input type="time" id="op-hora" required class="input-dark w-full rounded-xl px-3 py-2.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">Cliente / Referencia *</label>
+              <input type="text" id="op-cliente" required placeholder="Ej. Juan Pérez / #1234" class="input-dark w-full rounded-xl px-3 py-2.5 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">Tipo de Operación *</label>
+              <select id="op-tipo" required class="input-dark w-full rounded-xl px-3 py-2.5 text-sm">
+                <option value="Compra">Compra</option>
+                <option value="Venta">Venta</option>
+                <option value="Pago Móvil">Pago Móvil</option>
+                <option value="Transferencia Interna">Transferencia Interna</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row 2: Entrada vs Tasa vs Salida -->
+          <div class="grid grid-cols-1 lg:grid-cols-11 gap-4 items-stretch">
+            <!-- ENTRADA -->
+            <div class="lg:col-span-4 bg-emerald-950/20 border border-emerald-500/30 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">↓ Entrada (Recibimos)</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-400 mb-1">Moneda Entrada</label>
+                  <select id="op-moneda-in" class="input-dark w-full rounded-xl px-3 py-2 text-sm font-semibold">
+                    <option value="COP">COP</option>
+                    <option value="VES">VES</option>
+                    <option value="USD">USD</option>
+                    <option value="USDT">USDT</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-400 mb-1">Monto Entrada *</label>
+                  <input type="number" step="any" min="0" id="op-monto-in" required placeholder="0.00" class="input-dark w-full rounded-xl px-3 py-2 text-sm font-bold text-emerald-300">
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-400 mb-1">Cuenta / Banco Entrada *</label>
+                <select id="op-cuenta-in" required class="input-dark w-full rounded-xl px-3 py-2 text-sm"></select>
+              </div>
+            </div>
+
+            <!-- TASA -->
+            <div class="lg:col-span-3 bg-navy-800/70 border border-navy-700 rounded-2xl p-4 flex flex-col justify-center space-y-2.5">
+              <div class="text-center">
+                <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Tasa de Cambio</span>
+                <p id="op-rule-badge" class="text-[11px] font-medium text-slate-300 bg-navy-900 rounded-lg py-1 px-2 mt-1.5 border border-navy-700">
+                  Misma moneda (× 1)
+                </p>
+              </div>
+              <div>
+                <input type="number" step="any" min="0" id="op-tasa" required placeholder="Ej. 1" value="1" class="input-dark w-full rounded-xl px-3 py-2.5 text-center text-base font-bold text-cyan-300">
+              </div>
+              <label class="flex items-center justify-center gap-2 text-[11px] text-slate-400 cursor-pointer select-none">
+                <input type="checkbox" id="op-manual-out" class="rounded border-navy-700 bg-navy-900 text-emerald-500 focus:ring-0">
+                Ajustar salida manualmente
+              </label>
+            </div>
+
+            <!-- SALIDA -->
+            <div class="lg:col-span-4 bg-rose-950/20 border border-rose-500/30 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-rose-400">↑ Salida (Entregamos)</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-400 mb-1">Moneda Salida</label>
+                  <select id="op-moneda-out" class="input-dark w-full rounded-xl px-3 py-2 text-sm font-semibold">
+                    <option value="VES">VES</option>
+                    <option value="COP">COP</option>
+                    <option value="USD">USD</option>
+                    <option value="USDT">USDT</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-400 mb-1">Monto Salida</label>
+                  <input type="number" step="any" min="0" id="op-monto-out" required placeholder="0.00" readonly class="input-dark w-full rounded-xl px-3 py-2 text-sm font-bold text-rose-300">
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-400 mb-1">Cuenta / Banco Salida *</label>
+                <select id="op-cuenta-out" required class="input-dark w-full rounded-xl px-3 py-2 text-sm"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 3: Comisión Pago Móvil & Notas -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+            <div class="md:col-span-4 bg-amber-950/15 border border-amber-500/30 rounded-xl p-3.5">
+              <div class="flex items-center justify-between mb-2">
+                <label for="op-comision-pm" class="text-xs font-semibold text-amber-300">Comisión Pago Móvil (Salida)</label>
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                  <input type="checkbox" id="op-es-pm" class="rounded border-navy-700 bg-navy-900 text-amber-500 focus:ring-0">
+                  Es PM
+                </label>
+              </div>
+              <input type="number" step="any" min="0" id="op-comision-pm" value="0" disabled class="input-dark w-full rounded-xl px-3 py-2 text-sm font-bold text-amber-300">
+              <p class="text-[10px] text-slate-400 mt-1" id="op-pm-hint">Bloqueado en 0. Solo se habilita para operaciones de tipo "Pago Móvil".</p>
+            </div>
+            <div class="md:col-span-5">
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">Notas / Observaciones</label>
+              <input type="text" id="op-notas" placeholder="Detalle adicional, nro. comprobante..." class="input-dark w-full rounded-xl px-3 py-2.5 text-sm">
+            </div>
+            <div class="md:col-span-3 flex gap-2">
+              <button type="submit" id="op-submit-btn" class="w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-900/40 transition">
+                Guardar Operación
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- History Filters & Table -->
+      <div class="bg-navy-900 border border-navy-700/70 rounded-2xl overflow-hidden shadow-xl">
+        <div class="p-4 sm:p-5 border-b border-navy-700/70 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 class="font-bold text-white text-base">Historial de Operaciones</h3>
+            <span id="op-count-badge" class="text-xs font-medium text-slate-400 bg-navy-800 px-3 py-1 rounded-full border border-navy-700">0 registros</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <input type="text" id="filter-search" placeholder="Buscar cliente, ref. o nota..." class="input-dark rounded-xl px-3 py-2 text-xs sm:text-sm">
+            <input type="date" id="filter-date" class="input-dark rounded-xl px-3 py-2 text-xs sm:text-sm">
+            <select id="filter-moneda" class="input-dark rounded-xl px-3 py-2 text-xs sm:text-sm">
+              <option value="">Todas las monedas</option>
+              <option value="COP">COP</option>
+              <option value="VES">VES</option>
+              <option value="USD">USD</option>
+              <option value="USDT">USDT</option>
+            </select>
+            <select id="filter-tipo" class="input-dark rounded-xl px-3 py-2 text-xs sm:text-sm">
+              <option value="">Todos los tipos</option>
+              <option value="Compra">Compra</option>
+              <option value="Venta">Venta</option>
+              <option value="Pago Móvil">Pago Móvil</option>
+              <option value="Transferencia Interna">Transferencia Interna</option>
+              <option value="Otro">Otro</option>
+            </select>
+            <button id="filter-clear-btn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-navy-800 hover:bg-navy-700 text-slate-300 border border-navy-700 transition">
+              Limpiar Filtros
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-navy-800/80 text-slate-400 text-xs uppercase tracking-wider">
+                <th class="py-3 px-4">Fecha / Hora</th>
+                <th class="py-3 px-4">Cliente / Ref.</th>
+                <th class="py-3 px-4">Tipo</th>
+                <th class="py-3 px-4 text-emerald-400">Entrada</th>
+                <th class="py-3 px-4 text-center">Tasa</th>
+                <th class="py-3 px-4 text-rose-400">Salida</th>
+                <th class="py-3 px-4 text-amber-400">Com. PM</th>
+                <th class="py-3 px-4 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="op-table-body" class="divide-y divide-navy-700/50">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SALDOS ==================== -->
+    <section id="tab-saldos" class="tab-panel hidden space-y-6">
+      <div>
+        <h2 class="text-lg font-bold text-white">Saldos de Bancos y Cajas de Efectivo</h2>
+        <p class="text-xs sm:text-sm text-slate-400">Cálculo automático: Saldo Inicial + Entradas - Salidas - Comisiones de Pago Móvil.</p>
+      </div>
+
+      <!-- Consolidated Currency Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="saldos-resumen-cards">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Detailed Table -->
+      <div class="bg-navy-900 border border-navy-700/70 rounded-2xl overflow-hidden shadow-xl">
+        <div class="p-4 sm:p-5 border-b border-navy-700/70">
+          <h3 class="font-bold text-white text-base">Estado Detallado por Cuenta</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-navy-800/80 text-slate-400 text-xs uppercase tracking-wider">
+                <th class="py-3 px-4">Cuenta / Banco</th>
+                <th class="py-3 px-4">Tipo</th>
+                <th class="py-3 px-4">Moneda</th>
+                <th class="py-3 px-4 text-right">Saldo Inicial</th>
+                <th class="py-3 px-4 text-right text-emerald-400">+ Entradas</th>
+                <th class="py-3 px-4 text-right text-rose-400">- Salidas</th>
+                <th class="py-3 px-4 text-right text-amber-400">- Com. PM</th>
+                <th class="py-3 px-4 text-right font-bold text-white">= Saldo Actual</th>
+              </tr>
+            </thead>
+            <tbody id="saldos-table-body" class="divide-y divide-navy-700/50">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: CONFIGURACIÓN ==================== -->
+    <section id="tab-config" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Add / Edit Account Form -->
+        <div class="bg-navy-900 border border-navy-700/70 rounded-2xl p-5 shadow-xl h-fit">
+          <h2 id="acc-form-title" class="text-base font-bold text-white mb-4">Agregar Cuenta / Banco</h2>
+          <form id="acc-form" class="space-y-4">
+            <input type="hidden" id="acc-edit-id" value="">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Nombre de la Cuenta *</label>
+              <input type="text" id="acc-nombre" required placeholder="Ej. Bancolombia Ahorros" class="input-dark w-full rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Moneda *</label>
+                <select id="acc-moneda" required class="input-dark w-full rounded-xl px-3 py-2 text-sm">
+                  <option value="COP">COP</option>
+                  <option value="VES">VES</option>
+                  <option value="USD">USD</option>
+                  <option value="USDT">USDT</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Tipo *</label>
+                <select id="acc-tipo" required class="input-dark w-full rounded-xl px-3 py-2 text-sm">
+                  <option value="Banco">Banco</option>
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="Digital">Digital</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Saldo Inicial</label>
+              <input type="number" step="any" id="acc-saldo-inicial" value="0" required class="input-dark w-full rounded-xl px-3 py-2 text-sm font-semibold">
+            </div>
+            <div class="flex gap-2 pt-1">
+              <button type="submit" id="acc-submit-btn" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+                Guardar Cuenta
+              </button>
+              <button type="button" id="acc-cancel-edit" class="hidden py-2.5 px-4 rounded-xl text-sm font-semibold bg-navy-800 hover:bg-navy-700 text-slate-300 border border-navy-700 transition">
+                Cancelar
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Account List -->
+        <div class="lg:col-span-2 bg-navy-900 border border-navy-700/70 rounded-2xl overflow-hidden shadow-xl">
+          <div class="p-4 sm:p-5 border-b border-navy-700/70 flex items-center justify-between">
+            <h2 class="text-base font-bold text-white">Cuentas Configuradas</h2>
+            <span id="acc-count-badge" class="text-xs font-medium text-slate-400 bg-navy-800 px-3 py-1 rounded-full border border-navy-700">0 cuentas</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-navy-800/80 text-slate-400 text-xs uppercase tracking-wider">
+                  <th class="py-3 px-4">Nombre</th>
+                  <th class="py-3 px-4">Moneda</th>
+                  <th class="py-3 px-4">Tipo</th>
+                  <th class="py-3 px-4 text-right">Saldo Inicial</th>
+                  <th class="py-3 px-4 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="acc-table-body" class="divide-y divide-navy-700/50">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Export / Import / Reset -->
+      <div class="bg-navy-900 border border-navy-700/70 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <h2 class="text-base font-bold text-white mb-1">Respaldo y Exportación de Datos</h2>
+        <p class="text-xs sm:text-sm text-slate-400 mb-5">Los datos se guardan automáticamente en tu navegador (<code class="text-emerald-400">localStorage</code>). Exporta respaldos periódicamente para mayor seguridad.</p>
+        <div class="flex flex-wrap gap-3">
+          <button id="btn-export-csv" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-2">
+            📥 Exportar Operaciones a CSV (Excel)
+          </button>
+          <button id="btn-export-json" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition flex items-center gap-2">
+            💾 Descargar Respaldo (JSON)
+          </button>
+          <label class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-navy-800 hover:bg-navy-700 text-slate-200 border border-navy-700 transition cursor-pointer flex items-center gap-2">
+            📤 Restaurar Respaldo (JSON)
+            <input type="file" id="input-import-json" accept=".json" class="hidden">
+          </label>
+          <button id="btn-reset-data" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/40 transition flex items-center gap-2 ml-auto">
+            🗑️ Limpiar Datos de Prueba
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-navy-700/50 py-4 text-center text-xs text-slate-500">
+    Control Casa de Cambio v3.0 • Opción 2 (Validación PM) • Almacenamiento local seguro en el navegador
+  </footer>
+
+  <script>
+    // ==================== ESTADO Y DATOS POR DEFECTO ====================
+    const STORAGE_KEY_ACCOUNTS = 'cdc_v3_accounts';
+    const STORAGE_KEY_OPS = 'cdc_v3_operations';
+
+    const DEFAULT_ACCOUNTS = [
+      { id: 'acc_1', nombre: 'Caja Efectivo COP', moneda: 'COP', tipo: 'Efectivo', saldoInicial: 5000000 },
+      { id: 'acc_2', nombre: 'Caja Efectivo USD', moneda: 'USD', tipo: 'Efectivo', saldoInicial: 1500 },
+      { id: 'acc_3', nombre: 'Caja Efectivo VES', moneda: 'VES', tipo: 'Efectivo', saldoInicial: 20000 },
+      { id: 'acc_4', nombre: 'Bancolombia', moneda: 'COP', tipo: 'Banco', saldoInicial: 12000000 },
+      { id: 'acc_5', nombre: 'Nequi', moneda: 'COP', tipo: 'Digital', saldoInicial: 3500000 },
+      { id: 'acc_6', nombre: 'Banesco', moneda: 'VES', tipo: 'Banco', saldoInicial: 85000 },
+      { id: 'acc_7', nombre: 'Mercantil', moneda: 'VES', tipo: 'Banco', saldoInicial: 60000 },
+      { id: 'acc_8', nombre: 'Banco de Venezuela', moneda: 'VES', tipo: 'Banco', saldoInicial: 45000 },
+      { id: 'acc_9', nombre: 'Binance USDT', moneda: 'USDT', tipo: 'Digital', saldoInicial: 2500 },
+      { id: 'acc_10', nombre: 'Zelle USD', moneda: 'USD', tipo: 'Digital', saldoInicial: 1800 }
+    ];
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function getNowTime() {
+      const now = new Date();
+      return now.toTimeString().slice(0, 5);
+    }
+
+    function getDefaultOperations() {
+      const today = getTodayISO();
+      return [
+        {
+          id: 'op_demo_1',
+          fecha: today,
+          hora: '09:15',
+          cliente: 'María González',
+          tipo: 'Pago Móvil',
+          monedaIn: 'COP',
+          cuentaInId: 'acc_4',
+          montoIn: 500000,
+          tasa: 90,
+          monedaOut: 'VES',
+          cuentaOutId: 'acc_6',
+          montoOut: 5555.56,
+          esPM: true,
+          comisionPM: 16.67,
+          notas: 'Ejemplo Pago Móvil Bancolombia -> Banesco'
+        },
+        {
+          id: 'op_demo_2',
+          fecha: today,
+          hora: '10:30',
+          cliente: 'Carlos Ramírez',
+          tipo: 'Compra',
+          monedaIn: 'USD',
+          cuentaInId: 'acc_2',
+          montoIn: 200,
+          tasa: 4150,
+          monedaOut: 'COP',
+          cuentaOutId: 'acc_1',
+          montoOut: 830000,
+          esPM: false,
+          comisionPM: 0,
+          notas: 'Compra efectivo USD'
+        }
+      ];
+    }
+
+    let accounts = [];
+    let operations = [];
+
+    function loadData() {
+      try {
+        const rawAcc = localStorage.getItem(STORAGE_KEY_ACCOUNTS);
+        const rawOps = localStorage.getItem(STORAGE_KEY_OPS);
+        accounts = rawAcc ? JSON.parse(rawAcc) : [...DEFAULT_ACCOUNTS];
+        operations = rawOps ? JSON.parse(rawOps) : getDefaultOperations();
+        if (!rawAcc) saveAccounts();
+        if (!rawOps) saveOperations();
+      } catch (e) {
+        console.error('Error cargando localStorage:', e);
+        accounts = [...DEFAULT_ACCOUNTS];
+        operations = getDefaultOperations();
+      }
+    }
+
+    function saveAccounts() {
+      localStorage.setItem(STORAGE_KEY_ACCOUNTS, JSON.stringify(accounts));
+    }
+
+    function saveOperations() {
+      localStorage.setItem(STORAGE_KEY_OPS, JSON.stringify(operations));
+    }
+
+    // ==================== UTILIDADES ====================
+    function formatNum(num, decimals = 2) {
+      const val = Number(num) || 0;
+      return val.toLocaleString('es-CO', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function formatMoney(amount, currency) {
+      const dec = currency === 'COP' ? 0 : 2;
+      return `${formatNum(amount, dec)} ${currency}`;
+    }
+
+    function getAccountName(id) {
+      const acc = accounts.find(a => a.id === id);
+      return acc ? acc.nombre : 'Cuenta eliminada';
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-900/95 border-emerald-500/60 text-emerald-100',
+        error: 'bg-rose-900/95 border-rose-500/60 text-rose-100',
+        info: 'bg-cyan-900/95 border-cyan-500/60 text-cyan-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-sm font-medium shadow-xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    let confirmCallback = null;
+    function showConfirm(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    });
+
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (typeof confirmCallback === 'function') confirmCallback();
+      confirmCallback = null;
+    });
+
+    // ==================== REGLA EXACTA DE CONVERSIÓN ====================
+    // Tratando USDT como USD
+    function normCurrency(c) {
+      return c === 'USDT' ? 'USD' : c;
+    }
+
+    function getConversionRule(mIn, mOut) {
+      const a = normCurrency(mIn);
+      const b = normCurrency(mOut);
+
+      // Dividir: COP -> VES, COP -> USD/USDT, VES -> USD/USDT
+      if (
+        (a === 'COP' && b === 'VES') ||
+        (a === 'COP' && b === 'USD') ||
+        (a === 'VES' && b === 'USD')
+      ) {
+        return { op: 'div', label: `Dividir (${mIn} ÷ Tasa = ${mOut})` };
+      }
+
+      // Multiplicar: VES -> COP, USD/USDT -> COP, USD/USDT -> VES
+      if (
+        (a === 'VES' && b === 'COP') ||
+        (a === 'USD' && b === 'COP') ||
+        (a === 'USD' && b === 'VES')
+      ) {
+        return { op: 'mul', label: `Multiplicar (${mIn} × Tasa = ${mOut})` };
+      }
+
+      // Misma moneda (o USD <-> USDT)
+      return { op: 'same', label: `Misma moneda (${mIn} × Tasa = ${mOut})` };
+    }
+
+    function calculateOutput() {
+      const mIn = document.getElementById('op-moneda-in').value;
+      const mOut = document.getElementById('op-moneda-out').value;
+      const montoIn = parseFloat(document.getElementById('op-monto-in').value) || 0;
+      const tasa = parseFloat(document.getElementById('op-tasa').value) || 0;
+      const manual = document.getElementById('op-manual-out').checked;
+      const outInput = document.getElementById('op-monto-out');
+      const ruleBadge = document.getElementById('op-rule-badge');
+
+      const rule = getConversionRule(mIn, mOut);
+      ruleBadge.textContent = rule.label;
+
+      outInput.readOnly = !manual;
+      if (manual) return;
+
+      let result = 0;
+      if (montoIn > 0 && tasa > 0) {
+        if (rule.op === 'div') {
+          result = montoIn / tasa;
+        } else {
+          result = montoIn * tasa;
+        }
+      }
+      outInput.value = result > 0 ? Number(result.toFixed(2)) : '';
+    }
+
+    function syncPMValidation() {
+      const tipo = document.getElementById('op-tipo').value;
+      const esPMCheck = document.getElementById('op-es-pm');
+      const comInput = document.getElementById('op-comision-pm');
+      const hint = document.getElementById('op-pm-hint');
+
+      const isPM = tipo === 'Pago Móvil' || esPMCheck.checked;
+      if (tipo === 'Pago Móvil') {
+        esPMCheck.checked = true;
+      }
+
+      if (isPM) {
+        comInput.disabled = false;
+        hint.textContent = 'Habilitado: esta comisión se descontará del saldo de la cuenta de salida.';
+        hint.classList.add('text-amber-300');
+        hint.classList.remove('text-slate-400');
+      } else {
+        comInput.disabled = true;
+        comInput.value = 0;
+        hint.textContent = 'Bloqueado en 0. Solo se habilita para operaciones de tipo "Pago Móvil".';
+        hint.classList.remove('text-amber-300');
+        hint.classList.add('text-slate-400');
+      }
+    }
+
+    function populateAccountSelects(keepSelection = false) {
+      const mIn = document.getElementById('op-moneda-in').value;
+      const mOut = document.getElementById('op-moneda-out').value;
+      const selIn = document.getElementById('op-cuenta-in');
+      const selOut = document.getElementById('op-cuenta-out');
+      const prevIn = selIn.value;
+      const prevOut = selOut.value;
+
+      const inAccs = accounts.filter(a => a.moneda === mIn);
+      const outAccs = accounts.filter(a => a.moneda === mOut);
+
+      selIn.innerHTML = inAccs.length
+        ? inAccs.map(a => `<option value="${a.id}">${a.nombre} (${a.tipo})</option>`).join('')
+        : `<option value="">Sin cuentas en ${mIn}</option>`;
+
+      selOut.innerHTML = outAccs.length
+        ? outAccs.map(a => `<option value="${a.id}">${a.nombre} (${a.tipo})</option>`).join('')
+        : `<option value="">Sin cuentas en ${mOut}</option>`;
+
+      if (keepSelection) {
+        if (inAccs.some(a => a.id === prevIn)) selIn.value = prevIn;
+        if (outAccs.some(a => a.id === prevOut)) selOut.value = prevOut;
+      }
+    }
+
+    // ==================== NAVEGACIÓN DE PESTAÑAS ====================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      const panel = document.getElementById(`tab-${tabId}`);
+      const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+      if (panel) panel.classList.remove('hidden');
+      if (btn) btn.classList.add('active');
+      renderAll();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // ==================== RENDER: PANEL DIARIO ====================
+    function renderDashboard() {
+      const dateInput = document.getElementById('dash-date');
+      const selectedDate = dateInput.value || getTodayISO();
+      document.getElementById('dash-date-label').textContent = selectedDate;
+
+      const dayOps = operations.filter(o => o.fecha === selectedDate);
+
+      const inTotals = { COP: 0, VES: 0, USD: 0, USDT: 0 };
+      const outTotals = { COP: 0, VES: 0, USD: 0, USDT: 0 };
+      const pmTotals = { COP: 0, VES: 0, USD: 0, USDT: 0 };
+
+      dayOps.forEach(o => {
+        if (inTotals[o.monedaIn] !== undefined) inTotals[o.monedaIn] += Number(o.montoIn) || 0;
+        if (outTotals[o.monedaOut] !== undefined) outTotals[o.monedaOut] += Number(o.montoOut) || 0;
+        if ((o.tipo === 'Pago Móvil' || o.esPM) && Number(o.comisionPM) > 0) {
+          if (pmTotals[o.monedaOut] !== undefined) pmTotals[o.monedaOut] += Number(o.comisionPM) || 0;
+        }
+      });
+
+      const formatTotalsList = (obj) => {
+        const items = Object.entries(obj).filter(([, v]) => v > 0);
+        if (!items.length) return '<span class="text-slate-500 text-sm">Sin movimientos</span>';
+        return items.map(([cur, val]) => `<div class="text-sm font-bold">${formatMoney(val, cur)}</div>`).join('');
+      };
+
+      document.getElementById('dash-kpis').innerHTML = `
+        <div class="bg-navy-900 border border-navy-700/70 rounded-2xl p-5 shadow-lg">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Operaciones del Día</p>
+          <p class="text-3xl font-extrabold text-white mt-2">${dayOps.length}</p>
+          <p class="text-xs text-slate-500 mt-1">Registradas el ${selectedDate}</p>
+        </div>
+        <div class="bg-navy-900 border border-emerald-500/30 rounded-2xl p-5 shadow-lg">
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Total Entradas</p>
+          <div class="mt-2 space-y-1 text-emerald-300">${formatTotalsList(inTotals)}</div>
+        </div>
+        <div class="bg-navy-900 border border-rose-500/30 rounded-2xl p-5 shadow-lg">
+          <p class="text-xs font-semibold uppercase tracking-wider text-rose-400">Total Salidas</p>
+          <div class="mt-2 space-y-1 text-rose-300">${formatTotalsList(outTotals)}</div>
+        </div>
+        <div class="bg-navy-900 border border-amber-500/30 rounded-2xl p-5 shadow-lg">
+          <p class="text-xs font-semibold uppercase tracking-wider text-amber-400">Comisiones Pago Móvil</p>
+          <div class="mt-2 space-y-1 text-amber-300">${formatTotalsList(pmTotals)}</div>
+        </div>
+      `;
+
+      const tbody = document.getElementById('dash-table-body');
+      if (!dayOps.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 text-sm">No hay operaciones registradas para el ${selectedDate}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = dayOps.sort((a, b) => (b.hora || '').localeCompare(a.hora || '')).map(o => `
+        <tr class="hover:bg-navy-800/50 transition">
+          <td class="py-3 px-4 font-mono text-xs text-slate-300 whitespace-nowrap">${o.hora}</td>
+          <td class="py-3 px-4">
+            <div class="font-semibold text-white">${escapeHtml(o.cliente)}</div>
+            ${o.notas ? `<div class="text-xs text-slate-400 truncate max-w-[200px]">${escapeHtml(o.notas)}</div>` : ''}
+          </td>
+          <td class="py-3 px-4">
+            <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${o.tipo === 'Pago Móvil' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-navy-800 text-slate-300 border border-navy-700'}">
+              ${escapeHtml(o.tipo)}
+            </span>
+          </td>
+          <td class="py-3 px-4">
+            <div class="font-bold text-emerald-400 whitespace-nowrap">+ ${formatMoney(o.montoIn, o.monedaIn)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(getAccountName(o.cuentaInId))}</div>
+          </td>
+          <td class="py-3 px-4 text-center font-mono text-xs text-cyan-300">${formatNum(o.tasa, o.tasa % 1 === 0 ? 0 : 4)}</td>
+          <td class="py-3 px-4">
+            <div class="font-bold text-rose-400 whitespace-nowrap">- ${formatMoney(o.montoOut, o.monedaOut)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(getAccountName(o.cuentaOutId))}</div>
+          </td>
+          <td class="py-3 px-4 font-semibold text-amber-300 whitespace-nowrap">
+            ${(o.tipo === 'Pago Móvil' || o.esPM) && Number(o.comisionPM) > 0 ? formatMoney(o.comisionPM, o.monedaOut) : '<span class="text-slate-600">—</span>'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== RENDER: HISTORIAL OPERACIONES ====================
+    function renderOperationsTable() {
+      const search = document.getElementById('filter-search').value.toLowerCase().trim();
+      const fDate = document.getElementById('filter-date').value;
+      const fMoneda = document.getElementById('filter-moneda').value;
+      const fTipo = document.getElementById('filter-tipo').value;
+
+      const filtered = operations.filter(o => {
+        if (fDate && o.fecha !== fDate) return false;
+        if (fTipo && o.tipo !== fTipo) return false;
+        if (fMoneda && o.monedaIn !== fMoneda && o.monedaOut !== fMoneda) return false;
+        if (search) {
+          const text = `${o.cliente} ${o.notas} ${getAccountName(o.cuentaInId)} ${getAccountName(o.cuentaOutId)}`.toLowerCase();
+          if (!text.includes(search)) return false;
+        }
+        return true;
+      }).sort((a, b) => `${b.fecha} ${b.hora}`.localeCompare(`${a.fecha} ${a.hora}`));
+
+      document.getElementById('op-count-badge').textContent = `${filtered.length} registro${filtered.length === 1 ? '' : 's'}`;
+      const tbody = document.getElementById('op-table-body');
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500 text-sm">No se encontraron operaciones con los filtros actuales.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(o => `
+        <tr class="hover:bg-navy-800/50 transition">
+          <td class="py-3 px-4 whitespace-nowrap">
+            <div class="text-xs font-semibold text-white">${o.fecha}</div>
+            <div class="text-[11px] font-mono text-slate-400">${o.hora}</div>
+          </td>
+          <td class="py-3 px-4">
+            <div class="font-semibold text-white">${escapeHtml(o.cliente)}</div>
+            ${o.notas ? `<div class="text-[11px] text-slate-400 truncate max-w-[180px]">${escapeHtml(o.notas)}</div>` : ''}
+          </td>
+          <td class="py-3 px-4">
+            <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${o.tipo === 'Pago Móvil' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-navy-800 text-slate-300 border border-navy-700'}">
+              ${escapeHtml(o.tipo)}
+            </span>
+          </td>
+          <td class="py-3 px-4">
+            <div class="font-bold text-emerald-400 whitespace-nowrap">+ ${formatMoney(o.montoIn, o.monedaIn)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(getAccountName(o.cuentaInId))}</div>
+          </td>
+          <td class="py-3 px-4 text-center font-mono text-xs text-cyan-300">${formatNum(o.tasa, o.tasa % 1 === 0 ? 0 : 4)}</td>
+          <td class="py-3 px-4">
+            <div class="font-bold text-rose-400 whitespace-nowrap">- ${formatMoney(o.montoOut, o.monedaOut)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(getAccountName(o.cuentaOutId))}</div>
+          </td>
+          <td class="py-3 px-4 font-semibold text-amber-300 whitespace-nowrap">
+            ${(o.tipo === 'Pago Móvil' || o.esPM) && Number(o.comisionPM) > 0 ? formatMoney(o.comisionPM, o.monedaOut) : '<span class="text-slate-600">—</span>'}
+          </td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <button onclick="editOperation('${o.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-navy-800 hover:bg-cyan-600/30 text-cyan-300 border border-navy-700 transition mr-1">Editar</button>
+            <button onclick="deleteOperation('${o.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-navy-800 hover:bg-rose-600/30 text-rose-300 border border-navy-700 transition">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== RENDER: SALDOS ====================
+    function renderBalances() {
+      const stats = accounts.map(acc => {
+        let entradas = 0;
+        let salidas = 0;
+        let comPM = 0;
+
+        operations.forEach(o => {
+          if (o.cuentaInId === acc.id) entradas += Number(o.montoIn) || 0;
+          if (o.cuentaOutId === acc.id) {
+            salidas += Number(o.montoOut) || 0;
+            if (o.tipo === 'Pago Móvil' || o.esPM) {
+              comPM += Number(o.comisionPM) || 0;
+            }
+          }
+        });
+
+        const inicial = Number(acc.saldoInicial) || 0;
+        const actual = inicial + entradas - salidas - comPM;
+        return { ...acc, inicial, entradas, salidas, comPM, actual };
+      });
+
+      const totals = { COP: 0, VES: 0, USD_USDT: 0, cuentas: accounts.length };
+      stats.forEach(s => {
+        if (s.moneda === 'COP') totals.COP += s.actual;
+        else if (s.moneda === 'VES') totals.VES += s.actual;
+        else totals.USD_USDT += s.actual;
+      });
+
+      document.getElementById('saldos-resumen-cards').innerHTML = `
+        <div class="bg-navy-900 border border-navy-700/70 rounded-2xl p-5 shadow-lg">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total COP</p>
+          <p class="text-2xl font-extrabold text-emerald-400 mt-2">${formatNum(totals.COP, 0)} <span class="text-sm font-semibold text-slate-400">COP</span></p>
+        </div>
+        <div class="bg-navy-900 border border-navy-700/70 rounded-2xl p-5 shadow-lg">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total VES</p>
+          <p class="text-2xl font-extrabold text-cyan-400 mt-2">${formatNum(totals.VES, 2)} <span class="text-sm font-semibold text-slate-400">VES</span></p>
+        </div>
+        <div class="bg-navy-900 border border-navy-700/70 rounded-2xl p-5 shadow-lg">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total USD + USDT</p>
+          <p class="text-2xl font-extrabold text-indigo-400 mt-2">${formatNum(totals.USD_USDT, 2)} <span class="text-sm font-semibold text-slate-400">USD</span></p>
+        </div>
+        <div class="bg-navy-900 border border-navy-700/70 rounded-2xl p-5 shadow-lg">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Cuentas Activas</p>
+          <p class="text-2xl font-extrabold text-white mt-2">${totals.cuentas}</p>
+        </div>
+      `;
+
+      const tbody = document.getElementById('saldos-table-body');
+      tbody.innerHTML = stats.map(s => {
+        const dec = s.moneda === 'COP' ? 0 : 2;
+        return `
+          <tr class="hover:bg-navy-800/50 transition">
+            <td class="py-3 px-4 font-semibold text-white">${escapeHtml(s.nombre)}</td>
+            <td class="py-3 px-4 text-xs text-slate-400">${escapeHtml(s.tipo)}</td>
+            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-md bg-navy-800 border border-navy-700 text-xs font-bold text-slate-200">${s.moneda}</span></td>
+            <td class="py-3 px-4 text-right font-mono text-slate-300">${formatNum(s.inicial, dec)}</td>
+            <td class="py-3 px-4 text-right font-mono text-emerald-400">+ ${formatNum(s.entradas, dec)}</td>
+            <td class="py-3 px-4 text-right font-mono text-rose-400">- ${formatNum(s.salidas, dec)}</td>
+            <td class="py-3 px-4 text-right font-mono text-amber-400">${s.comPM > 0 ? `- ${formatNum(s.comPM, dec)}` : '0'}</td>
+            <td class="py-3 px-4 text-right font-mono font-bold ${s.actual < 0 ? 'text-rose-400' : 'text-white'}">${formatNum(s.actual, dec)} ${s.moneda}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== RENDER: CONFIGURACIÓN ====================
+    function renderAccountsTable() {
+      document.getElementById('acc-count-badge').textContent = `${accounts.length} cuentas`;
+      const tbody = document.getElementById('acc-table-body');
+      tbody.innerHTML = accounts.map(a => `
+        <tr class="hover:bg-navy-800/50 transition">
+          <td class="py-3 px-4 font-semibold text-white">${escapeHtml(a.nombre)}</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-md bg-navy-800 border border-navy-700 text-xs font-bold text-emerald-300">${a.moneda}</span></td>
+          <td class="py-3 px-4 text-xs text-slate-300">${escapeHtml(a.tipo)}</td>
+          <td class="py-3 px-4 text-right font-mono text-slate-200">${formatMoney(a.saldoInicial, a.moneda)}</td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <button onclick="editAccount('${a.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-navy-800 hover:bg-cyan-600/30 text-cyan-300 border border-navy-700 transition mr-1">Editar</button>
+            <button onclick="deleteAccount('${a.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-navy-800 hover:bg-rose-600/30 text-rose-300 border border-navy-700 transition">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderOperationsTable();
+      renderBalances();
+      renderAccountsTable();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==================== EVENTOS: OPERACIONES ====================
+    ['op-moneda-in', 'op-moneda-out'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        populateAccountSelects(false);
+        calculateOutput();
+      });
+    });
+
+    ['op-monto-in', 'op-tasa', 'op-manual-out'].forEach(id => {
+      document.getElementById(id).addEventListener('input', calculateOutput);
+      document.getElementById(id).addEventListener('change', calculateOutput);
+    });
+
+    document.getElementById('op-tipo').addEventListener('change', () => {
+      const esPM = document.getElementById('op-es-pm');
+      if (document.getElementById('op-tipo').value !== 'Pago Móvil') {
+        esPM.checked = false;
+      }
+      syncPMValidation();
+    });
+
+    document.getElementById('op-es-pm').addEventListener('change', syncPMValidation);
+
+    document.getElementById('op-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('op-edit-id').value;
+      const tipo = document.getElementById('op-tipo').value;
+      const esPM = tipo === 'Pago Móvil' || document.getElementById('op-es-pm').checked;
+
+      const cuentaInId = document.getElementById('op-cuenta-in').value;
+      const cuentaOutId = document.getElementById('op-cuenta-out').value;
+      if (!cuentaInId || !cuentaOutId) {
+        showToast('Debes seleccionar cuentas válidas de entrada y salida.', 'error');
+        return;
+      }
+
+      const opData = {
+        id: editId || 'op_' + Date.now(),
+        fecha: document.getElementById('op-fecha').value,
+        hora: document.getElementById('op-hora').value,
+        cliente: document.getElementById('op-cliente').value.trim(),
+        tipo,
+        monedaIn: document.getElementById('op-moneda-in').value,
+        cuentaInId,
+        montoIn: parseFloat(document.getElementById('op-monto-in').value) || 0,
+        tasa: parseFloat(document.getElementById('op-tasa').value) || 0,
+        monedaOut: document.getElementById('op-moneda-out').value,
+        cuentaOutId,
+        montoOut: parseFloat(document.getElementById('op-monto-out').value) || 0,
+        esPM,
+        comisionPM: esPM ? (parseFloat(document.getElementById('op-comision-pm').value) || 0) : 0,
+        notas: document.getElementById('op-notas').value.trim()
+      };
+
+      if (editId) {
+        const idx = operations.findIndex(o => o.id === editId);
+        if (idx !== -1) operations[idx] = opData;
+        showToast('Operación actualizada correctamente.');
+      } else {
+        operations.push(opData);
+        showToast('Operación registrada con éxito.');
+      }
+
+      saveOperations();
+      resetOpForm();
+      renderAll();
+    });
+
+    function resetOpForm() {
+      document.getElementById('op-form').reset();
+      document.getElementById('op-edit-id').value = '';
+      document.getElementById('op-fecha').value = getTodayISO();
+      document.getElementById('op-hora').value = getNowTime();
+      document.getElementById('op-moneda-in').value = 'COP';
+      document.getElementById('op-moneda-out').value = 'VES';
+      document.getElementById('op-tasa').value = '';
+      document.getElementById('op-comision-pm').value = 0;
+      document.getElementById('op-manual-out').checked = false;
+      document.getElementById('op-form-title').textContent = 'Registrar Nueva Operación';
+      document.getElementById('op-submit-btn').textContent = 'Guardar Operación';
+      document.getElementById('op-cancel-edit').classList.add('hidden');
+      populateAccountSelects(false);
+      syncPMValidation();
+      calculateOutput();
+    }
+
+    document.getElementById('op-cancel-edit').addEventListener('click', resetOpForm);
+
+    window.editOperation = function(id) {
+      const op = operations.find(o => o.id === id);
+      if (!op) return;
+      document.getElementById('op-edit-id').value = op.id;
+      document.getElementById('op-fecha').value = op.fecha;
+      document.getElementById('op-hora').value = op.hora;
+      document.getElementById('op-cliente').value = op.cliente;
+      document.getElementById('op-tipo').value = op.tipo;
+      document.getElementById('op-moneda-in').value = op.monedaIn;
+      document.getElementById('op-moneda-out').value = op.monedaOut;
+      populateAccountSelects(false);
+      document.getElementById('op-cuenta-in').value = op.cuentaInId;
+      document.getElementById('op-cuenta-out').value = op.cuentaOutId;
+      document.getElementById('op-monto-in').value = op.montoIn;
+      document.getElementById('op-tasa').value = op.tasa;
+      document.getElementById('op-monto-out').value = op.montoOut;
+      document.getElementById('op-es-pm').checked = Boolean(op.esPM || op.tipo === 'Pago Móvil');
+      document.getElementById('op-comision-pm').value = op.comisionPM || 0;
+      document.getElementById('op-notas').value = op.notas || '';
+      document.getElementById('op-form-title').textContent = 'Editar Operación';
+      document.getElementById('op-submit-btn').textContent = 'Actualizar Operación';
+      document.getElementById('op-cancel-edit').classList.remove('hidden');
+      syncPMValidation();
+      calculateOutput();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.deleteOperation = function(id) {
+      showConfirm('Eliminar operación', '¿Deseas eliminar este registro permanentemente?', () => {
+        operations = operations.filter(o => o.id !== id);
+        saveOperations();
+        renderAll();
+        showToast('Operación eliminada.', 'info');
+      });
+    };
+
+    // Filtros
+    ['filter-search', 'filter-date', 'filter-moneda', 'filter-tipo'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderOperationsTable);
+      document.getElementById(id).addEventListener('change', renderOperationsTable);
+    });
+
+    document.getElementById('filter-clear-btn').addEventListener('click', () => {
+      document.getElementById('filter-search').value = '';
+      document.getElementById('filter-date').value = '';
+      document.getElementById('filter-moneda').value = '';
+      document.getElementById('filter-tipo').value = '';
+      renderOperationsTable();
+    });
+
+    // Dashboard date
+    document.getElementById('dash-date').addEventListener('change', renderDashboard);
+    document.getElementById('dash-today-btn').addEventListener('click', () => {
+      document.getElementById('dash-date').value = getTodayISO();
+      renderDashboard();
+    });
+
+    // ==================== EVENTOS: CUENTAS ====================
+    document.getElementById('acc-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('acc-edit-id').value;
+      const accData = {
+        id: editId || 'acc_' + Date.now(),
+        nombre: document.getElementById('acc-nombre').value.trim(),
+        moneda: document.getElementById('acc-moneda').value,
+        tipo: document.getElementById('acc-tipo').value,
+        saldoInicial: parseFloat(document.getElementById('acc-saldo-inicial').value) || 0
+      };
+
+      if (editId) {
+        const idx = accounts.findIndex(a => a.id === editId);
+        if (idx !== -1) accounts[idx] = accData;
+        showToast('Cuenta actualizada.');
+      } else {
+        accounts.push(accData);
+        showToast('Nueva cuenta agregada.');
+      }
+      saveAccounts();
+      resetAccForm();
+      populateAccountSelects(true);
+      renderAll();
+    });
+
+    function resetAccForm() {
+      document.getElementById('acc-form').reset();
+      document.getElementById('acc-edit-id').value = '';
+      document.getElementById('acc-form-title').textContent = 'Agregar Cuenta / Banco';
+      document.getElementById('acc-submit-btn').textContent = 'Guardar Cuenta';
+      document.getElementById('acc-cancel-edit').classList.add('hidden');
+    }
+
+    document.getElementById('acc-cancel-edit').addEventListener('click', resetAccForm);
+
+    window.editAccount = function(id) {
+      const acc = accounts.find(a => a.id === id);
+      if (!acc) return;
+      document.getElementById('acc-edit-id').value = acc.id;
+      document.getElementById('acc-nombre').value = acc.nombre;
+      document.getElementById('acc-moneda').value = acc.moneda;
+      document.getElementById('acc-tipo').value = acc.tipo;
+      document.getElementById('acc-saldo-inicial').value = acc.saldoInicial;
+      document.getElementById('acc-form-title').textContent = 'Editar Cuenta';
+      document.getElementById('acc-submit-btn').textContent = 'Actualizar';
+      document.getElementById('acc-cancel-edit').classList.remove('hidden');
+    };
+
+    window.deleteAccount = function(id) {
+      const used = operations.some(o => o.cuentaInId === id || o.cuentaOutId === id);
+      const msg = used
+        ? 'Esta cuenta tiene operaciones registradas. ¿Seguro que deseas eliminarla?'
+        : '¿Seguro que deseas eliminar esta cuenta?';
+      showConfirm('Eliminar cuenta', msg, () => {
+        accounts = accounts.filter(a => a.id !== id);
+        saveAccounts();
+        populateAccountSelects(true);
+        renderAll();
+        showToast('Cuenta eliminada.', 'info');
+      });
+    };
+
+    // ==================== EXPORTAR / IMPORTAR / LIMPIAR ====================
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      if (!operations.length) {
+        showToast('No hay operaciones para exportar.', 'error');
+        return;
+      }
+      const headers = ['Fecha','Hora','Cliente','Tipo','Moneda Entrada','Cuenta Entrada','Monto Entrada','Tasa','Moneda Salida','Cuenta Salida','Monto Salida','Es PM','Comision PM','Notas'];
+      const rows = operations.map(o => [
+        o.fecha, o.hora, `"${(o.cliente || '').replace(/"/g, '""')}"`, o.tipo,
+        o.monedaIn, `"${getAccountName(o.cuentaInId)}"`, o.montoIn, o.tasa,
+        o.monedaOut, `"${getAccountName(o.cuentaOutId)}"`, o.montoOut,
+        o.esPM ? 'SI' : 'NO', o.comisionPM || 0,
+        `"${(o.notas || '').replace(/"/g, '""')}"`
+      ]);
+      const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `casa_de_cambio_operaciones_${getTodayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Archivo CSV exportado correctamente.');
+    });
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const payload = { version: '3.0', exportedAt: new Date().toISOString(), accounts, operations };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `respaldo_casa_de_cambio_${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado.');
+    });
+
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!Array.isArray(data.accounts) || !Array.isArray(data.operations)) {
+            throw new Error('Formato inválido');
+          }
+          accounts = data.accounts;
+          operations = data.operations;
+          saveAccounts();
+          saveOperations();
+          populateAccountSelects(false);
+          renderAll();
+          showToast('Respaldo restaurado correctamente.');
+        } catch (err) {
+          showToast('El archivo JSON no es un respaldo válido.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-reset-data').addEventListener('click', () => {
+      showConfirm('Limpiar datos', 'Se borrarán todas las operaciones registradas y se restablecerán las cuentas por defecto. ¿Continuar?', () => {
+        accounts = [...DEFAULT_ACCOUNTS];
+        operations = [];
+        saveAccounts();
+        saveOperations();
+        populateAccountSelects(false);
+        renderAll();
+        showToast('Datos limpiados correctamente.', 'info');
+      });
+    });
+
+    // ==================== INICIALIZACIÓN ====================
+    loadData();
+    document.getElementById('dash-date').value = getTodayISO();
+    document.getElementById('op-fecha').value = getTodayISO();
+    document.getElementById('op-hora').value = getNowTime();
+    populateAccountSelects(false);
+    syncPMValidation();
+    calculateOutput();
+    renderAll();
+  </script>
+</body>
+</html>
